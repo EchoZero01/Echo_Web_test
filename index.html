@@ -8668,17 +8668,23 @@ function graphDraw(){
   ctx.save();
   ctx.translate(graph.view.x,graph.view.y);
   ctx.scale(graph.view.k,graph.view.k);
-  const drifting=graph.alpha<=0.015&&!graph.dragId&&!graph.tipId&&!graph.panning;
+  // 浮动：收敛后平滑淡入，交互时平滑淡出，避免“突然停/突然动”
+  const wantDrift=!graph.dragId&&!graph.tipId&&!graph.panning;
+  let da=graph.driftA||0;
+  da+=((wantDrift?1:0)-da)*0.06;
+  if(Math.abs(da-(wantDrift?1:0))<0.003)da=wantDrift?1:0;
+  graph.driftA=da;
   const tt=performance.now()/1000;
+  const AMP=4.5*da;
   const posOf=nd=>{
-    if(!drifting)return nd;
+    if(AMP<=0.01)return nd;
     if(nd.__ph===undefined){
       const str=String(nd.id);let h=2166136261;
       for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
       nd.__ph=(h%1000)/1000*Math.PI*2;
       nd.__ph2=((h>>>10)%1000)/1000*Math.PI*2;
     }
-    return {x:nd.x+Math.sin(tt*0.55+nd.__ph)*1.8,y:nd.y+Math.cos(tt*0.47+nd.__ph2)*1.8};
+    return {x:nd.x+Math.sin(tt*0.85+nd.__ph)*AMP,y:nd.y+Math.cos(tt*0.68+nd.__ph2)*AMP};
   };
   for(const e of graph.edges){
     const a=graph.byId.get(e.a),b=graph.byId.get(e.b);
